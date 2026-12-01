@@ -26,8 +26,17 @@ ANTHROPIC_API_KEY=내_키 npm start
 | 이름 | 기본값 | 설명 |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | 없음 | Claude API 키. 서버에만 둡니다. |
-| `CLAUDE_MODEL` | `claude-opus-5-5` | 정리에 쓰는 모델. `claude-haiku-5-5`로 바꾸면 훨씬 쌉니다. |
+| `CLAUDE_MODEL` | `claude-haiku-5-5` | 정리에 쓰는 모델. 비교 테스트에서 상위 모델과 통과율이 같았고 가장 쌉니다. |
+| `CLAUDE_EFFORT` | `low` | 생각 깊이. |
 | `DAILY_LIMIT` | `20` | IP 하나가 하루에 정리할 수 있는 횟수. |
+
+## 모델 비교 테스트
+
+```bash
+ANTHROPIC_API_KEY=내_키 node scripts/compare.js
+```
+
+같은 입력 10개를 모델별로 두 번씩 돌려 통과율과 1회당 비용을 보여 줍니다. 실제 API를 호출하며 1달러 미만이 듭니다. 프롬프트나 모델을 바꾼 뒤에 다시 돌려 확인합니다.
 
 ## 구조
 

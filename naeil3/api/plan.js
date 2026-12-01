@@ -3,7 +3,7 @@
 // API 키는 서버 환경 변수에만 두고, 앱(브라우저)에는 절대 내려보내지 않는다.
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
 const EFFORT = process.env.CLAUDE_EFFORT || "low";
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 20);
 const MAX_INPUT_CHARS = 3000;

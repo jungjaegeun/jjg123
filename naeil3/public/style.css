@@ -7,6 +7,9 @@
   --accent: #2f6f4f;
   --on-accent: #ffffff;
   --danger: #a43d2f;
+  --stone-1: #8f9a90;
+  --stone-2: #a9a497;
+  --stone-3: #74807a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +22,9 @@
     --accent: #7fc8a0;
     --on-accent: #10231a;
     --danger: #f0907f;
+    --stone-1: #9aa69c;
+    --stone-2: #b9b3a4;
+    --stone-3: #7d8a83;
   }
 }
 
@@ -324,38 +330,49 @@ textarea::placeholder { color: var(--muted); }
 
 .step-card .step { font-size: 19px; }
 
-/* 체크 순간 */
-.check {
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  background: var(--accent);
-  display: grid;
-  place-items: center;
-  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+/* 돌탑 */
+.tower { display: block; width: 100%; height: auto; overflow: visible; }
+
+.stone.tone-1 { fill: var(--stone-1); }
+.stone.tone-2 { fill: var(--stone-2); }
+.stone.tone-3 { fill: var(--stone-3); }
+
+.tower-stage { width: 190px; }
+
+.stone-msg { font-size: 20px; font-weight: 700; }
+
+.stone.drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 
-.check svg {
-  width: 56px;
-  height: 56px;
-  stroke: var(--on-accent);
-  stroke-width: 4;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 40;
-  stroke-dashoffset: 40;
-  animation: draw 0.35s 0.2s ease-out forwards;
+@keyframes drop {
+  from { translate: 0 -70px; opacity: 0; }
+  60% { opacity: 1; }
+  to { translate: 0 0; opacity: 1; }
 }
 
-@keyframes pop {
-  from { transform: scale(0.3); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+.towers { margin-top: 4px; }
+
+.towers summary {
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 8px 0;
 }
 
-@keyframes draw { to { stroke-dashoffset: 0; } }
+.garden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 10px;
+  padding: 8px 0 4px;
+  border-bottom: 2px solid var(--line);
+}
+
+.garden .tower { width: 46px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .check, .check svg, .dots span { animation: none; }
-  .check svg { stroke-dashoffset: 0; }
+  .stone.drop, .dots span { animation: none; }
 }

@@ -7,6 +7,7 @@
   // state.tasks: [{ title, firstStep, done }]  내일(오늘) 할 3개, 하는 순서대로
   // state.parked: [string]                      보관 중인 나머지
   // state.priorities: string                    사용자가 적어 둔 우선순위 기준
+  // state.towers: [{ stones, day }]             지금까지 쌓은 돌탑. 끝낸 일 하나가 돌 하나다.
   const state = load();
   let draft = null; // 확인 전의 정리 결과
   let dumpText = "";
@@ -18,10 +19,11 @@
       const saved = JSON.parse(localStorage.getItem(STORE_KEY));
       if (saved && Array.isArray(saved.tasks) && Array.isArray(saved.parked)) {
         if (typeof saved.priorities !== "string") saved.priorities = "";
+        if (!Array.isArray(saved.towers)) saved.towers = [];
         return saved;
       }
     } catch {}
-    return { tasks: [], parked: [], priorities: "" };
+    return { tasks: [], parked: [], priorities: "", towers: [] };
   }
 
   function save() {
@@ -52,6 +54,68 @@
   }
 
   const remaining = () => state.tasks.filter((t) => !t.done);
+  const doneCount = () => state.tasks.length - remaining().length;
+
+  // 돌탑 그리기. 같은 seed면 항상 같은 모양이라, 쌓는 중인 탑과 모아 둔 탑이 똑같이 보인다.
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function seededRandom(seed) {
+    let a = (seed + 1) * 2654435761;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function towerSvg(stones, seed, { dropLast = false, label = "" } = {}) {
+    const random = seededRandom(seed);
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 120 100");
+    svg.setAttribute("class", "tower");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label || `돌 ${stones}개를 쌓은 탑`);
+    let top = 92;
+    for (let i = 0; i < 3; i++) {
+      // 모양은 세 개를 모두 정해 두고, 쌓은 만큼만 그린다. 그래야 돌이 늘어도 아래 돌이 그대로다.
+      const rx = [42, 32, 22][i] + (random() - 0.5) * 8;
+      const ry = [15, 13, 11][i] + (random() - 0.5) * 3;
+      const cx = 60 + (random() - 0.5) * 10;
+      const tilt = (random() - 0.5) * 8;
+      const tone = Math.floor(random() * 3) + 1;
+      const cy = top - ry;
+      top -= ry * 1.82;
+      if (i >= stones) continue;
+      const stone = document.createElementNS(SVG_NS, "ellipse");
+      stone.setAttribute("cx", cx.toFixed(1));
+      stone.setAttribute("cy", cy.toFixed(1));
+      stone.setAttribute("rx", rx.toFixed(1));
+      stone.setAttribute("ry", ry.toFixed(1));
+      stone.setAttribute("transform", `rotate(${tilt.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})`);
+      stone.setAttribute("class", `stone tone-${tone}` + (dropLast && i === stones - 1 ? " drop" : ""));
+      svg.append(stone);
+    }
+    return svg;
+  }
+
+  function garden() {
+    return el(
+      "div",
+      { class: "garden" },
+      state.towers.slice(-60).map((tower, index, shown) => towerSvg(tower.stones, state.towers.length - shown.length + index)),
+    );
+  }
+
+  // 쏟아내기 화면 아래에 접어 두는 돌탑 모음
+  function towerSection() {
+    if (state.towers.length === 0) return null;
+    const stones = state.towers.reduce((sum, tower) => sum + tower.stones, 0);
+    return el("details", { class: "towers" }, [
+      el("summary", { text: `내 돌탑 ${state.towers.length}개 · 돌 ${stones}개` }),
+      garden(),
+    ]);
+  }
 
   function route() {
     if (remaining().length > 0) return viewFocus();
@@ -93,6 +157,7 @@
       el("div", { class: "dump-box" }, [textarea, mic]),
       prioritySection(),
       carriedSection(submit, canSubmit),
+      towerSection(),
       errorText ? el("p", { class: "error", role: "alert", text: errorText }) : null,
       el("div", { class: "actions" }, submit),
     );
@@ -405,18 +470,16 @@
     save();
     syncNotification();
     if (navigator.vibrate) navigator.vibrate(30);
-    const checkIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    checkIcon.setAttribute("viewBox", "0 0 32 32");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", "M7 17l6 6 12-14");
-    checkIcon.append(path);
+    const stones = doneCount();
+    const finished = remaining().length === 0;
     show(
       el("div", { class: "center" }, [
-        el("div", { class: "check" }, checkIcon),
-        el("p", { text: task.title }),
+        el("div", { class: "tower-stage" }, towerSvg(stones, state.towers.length, { dropLast: true })),
+        el("p", { class: "stone-msg", text: finished ? "탑이 완성됐어요" : "돌 하나 올렸어요" }),
+        el("p", { class: "sub", text: task.title }),
       ]),
     );
-    setTimeout(route, 1100);
+    setTimeout(route, 1500);
   }
 
   function postpone(task) {
@@ -429,6 +492,12 @@
 
   // 남은 일은 버리지 않고 보관함으로 옮긴 뒤 쏟아내기로 돌아간다.
   function startOver() {
+    // 다 못 끝냈어도 올린 돌은 그대로 작은 탑으로 남긴다. 못 한 날을 벌주지 않는다.
+    if (doneCount() > 0) {
+      const now = new Date();
+      const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+      state.towers.push({ stones: Math.min(doneCount(), 3), day });
+    }
     state.parked = [...remaining().map((t) => t.title), ...state.parked];
     state.tasks = [];
     save();
@@ -440,7 +509,9 @@
   function viewAllDone() {
     show(
       el("div", { class: "center" }, [
+        el("div", { class: "tower-stage" }, towerSvg(Math.min(state.tasks.length, 3), state.towers.length)),
         el("h1", { text: `${state.tasks.length}개 다 했어요` }),
+        el("p", { text: `탑 하나 완성. 지금까지 ${state.towers.length + 1}개 쌓았어요.` }),
         el("p", {
           class: "sub",
           text: state.parked.length

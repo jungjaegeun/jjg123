@@ -47,7 +47,7 @@
 
   function show(...nodes) {
     stopListening();
-    app.replaceChildren(...nodes);
+    app.replaceChildren(...nodes.filter(Boolean));
     window.scrollTo(0, 0);
   }
 
@@ -62,7 +62,7 @@
   // 1. 쏟아내기
   function viewDump() {
     const textarea = el("textarea", {
-      placeholder: "예) 세금 신고 해야 되는데… 엄마한테 전화, 빨래 밀림, 금요일까지 보고서, 치과 예약",
+      placeholder: "예)\n금요일까지 보고서\n엄마한테 전화\n빨래 밀림\n치과 예약 (이번 주 안에)\n세금 신고 해야 되는데…",
       "aria-label": "머릿속 할 일",
       oninput: () => {
         dumpText = textarea.value;
@@ -84,6 +84,12 @@
     show(
       el("h1", { text: "머릿속 할 일, 전부 쏟아내세요" }),
       el("p", { class: "sub", text: "순서도 정리도 필요 없어요. 내일 할 3개는 제가 고를게요." }),
+      el("ul", { class: "guide" }, [
+        el("li", { text: "한 줄에 하나씩, 단어만 적어도 돼요." }),
+        el("li", { text: "마감이 있으면 같이 적어요. (금요일까지, 내일 오전)" }),
+        el("li", { text: "큰 일도 그대로 적어요. 쪼개는 건 제가 해요." }),
+      ]),
+      recallSection(textarea, submit, canSubmit),
       el("div", { class: "dump-box" }, [textarea, mic]),
       prioritySection(),
       carriedSection(submit, canSubmit),
@@ -91,6 +97,46 @@
       el("div", { class: "actions" }, submit),
     );
   }
+
+  // 뭘 적을지 떠오르지 않을 때 누르는 주제. 누르면 질문이 보이고, 입력창에 그 주제로 줄이 시작된다.
+  const RECALL = [
+    ["일·학교", "마감이 있는 일, 답장 못 한 메일이나 메시지가 있나요?"],
+    ["집안일", "밀린 빨래·청소·장보기, 고장 난 채로 둔 것이 있나요?"],
+    ["돈·서류", "내야 할 요금, 신청하거나 해지할 것, 떼야 할 서류가 있나요?"],
+    ["연락", "전화하거나 답해야 하는 사람, 잡아야 할 약속이 있나요?"],
+    ["건강", "예약할 병원, 받아 올 약, 미룬 검진이 있나요?"],
+    ["미뤄 온 일", "몇 주째 마음에 걸려 있는 일이 있나요?"],
+  ];
+
+  function recallSection(textarea, submit, canSubmit) {
+    const question = el("p", { class: "recall-q", text: "떠오르지 않으면 주제를 눌러 보세요." });
+    const buttons = RECALL.map(([topic, ask]) =>
+      el("button", {
+        type: "button",
+        class: "topic",
+        text: topic,
+        onclick: () => {
+          question.textContent = ask;
+          const current = textarea.value.replace(/\s+$/, "");
+          textarea.value = (current ? current + "\n" : "") + topic + ": ";
+          dumpText = textarea.value;
+          submit.disabled = !canSubmit();
+          textarea.focus();
+        },
+      }),
+    );
+    return el("div", { class: "recall" }, [el("div", { class: "topics" }, buttons), question]);
+  }
+
+  // 자주 쓰는 기준. 누르면 기준 입력창에 한 줄로 추가된다.
+  const PRIORITY_EXAMPLES = [
+    "마감이 가까운 일이 먼저",
+    "일·학교가 집안일보다 먼저",
+    "병원·은행처럼 문 닫는 곳 일은 꼭 넣기",
+    "돈이 나가거나 연체되는 일이 먼저",
+    "나를 위한 일 하나는 꼭 넣기",
+    "오래 미룬 일 하나는 꼭 넣기",
+  ];
 
   // 고르는 기준을 사용자가 직접 적어 두는 곳. 한 번 적으면 계속 쓰인다.
   function prioritySection() {
@@ -102,7 +148,7 @@
     const input = el("textarea", {
       id: "priorities",
       maxlength: "500",
-      placeholder: "예) 마감 있는 회사 일이 먼저. 병원·관공서처럼 문 닫는 시간이 있는 일은 꼭 넣기. 운동은 이틀에 한 번.",
+      placeholder: "예) 요즘 이직 준비 중이라 이력서·포트폴리오가 제일 중요해요. 집안일은 주말에 몰아서 해요.",
       "aria-label": "내 우선순위 기준",
       oninput: () => {
         state.priorities = input.value;
@@ -111,12 +157,33 @@
       },
     });
     input.value = state.priorities;
+    const examples = el(
+      "div",
+      { class: "topics" },
+      PRIORITY_EXAMPLES.map((line) =>
+        el("button", {
+          type: "button",
+          class: "topic",
+          text: "+ " + line,
+          onclick: () => {
+            if (input.value.includes(line)) return;
+            const current = input.value.replace(/\s+$/, "");
+            input.value = ((current ? current + "\n" : "") + line).slice(0, 500);
+            state.priorities = input.value;
+            save();
+            label();
+          },
+        }),
+      ),
+    );
     return el("details", { class: "prio" }, [
       summary,
       el("p", {
         class: "hint",
-        text: "적어 두면 이 기준을 먼저 따라요. 비워 두면 마감이 가까운 일, 미루면 문제가 커지는 일 순서로 골라요.",
+        text: "할 일이 3개보다 많을 때 무엇을 먼저 고를지 정하는 기준이에요. 한 번 적어 두면 매번 적용돼요. 비워 두면 마감이 가까운 일, 미루면 문제가 커지는 일 순서로 골라요.",
       }),
+      el("p", { class: "hint", text: "아래에서 맞는 것을 눌러 추가하거나, 요즘 내 상황을 직접 적어요." }),
+      examples,
       input,
     ]);
   }

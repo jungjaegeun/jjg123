@@ -1,0 +1,16 @@
+{
+  "name": "내일 셋",
+  "short_name": "내일 셋",
+  "description": "자기 전 1분, 쏟아낸 할 일을 내일 할 3개로 줄여 드려요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ef",
+  "theme_color": "#f6f4ef",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

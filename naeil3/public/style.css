@@ -1,0 +1,319 @@
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #1f2421;
+  --muted: #6b716c;
+  --line: #e2dfd6;
+  --accent: #2f6f4f;
+  --on-accent: #ffffff;
+  --danger: #a43d2f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141614;
+    --surface: #1e211f;
+    --ink: #ecebe6;
+    --muted: #9aa19b;
+    --line: #2f3431;
+    --accent: #7fc8a0;
+    --on-accent: #10231a;
+    --danger: #f0907f;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  word-break: keep-all;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+p { margin: 0; }
+
+.sub { color: var(--muted); }
+
+.grow { flex: 1; }
+
+.stack { display: flex; flex-direction: column; gap: 12px; }
+
+.actions { margin-top: 24px; }
+
+/* 버튼 */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+.primary {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.primary:disabled { opacity: 0.45; cursor: default; }
+
+.ghost {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.primary:focus-visible, .ghost:focus-visible, .mic:focus-visible, .chip button:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 쏟아내기 */
+.dump-box {
+  margin-top: 20px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 220px;
+}
+
+textarea {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  padding: 16px 16px 64px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.6;
+}
+
+textarea::placeholder { color: var(--muted); }
+
+.mic {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 15px;
+}
+
+.mic.on {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.carried { margin-top: 16px; }
+
+.carried summary, .parked summary {
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.chip.plain { padding: 6px 12px; }
+
+.chip button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.error {
+  margin-top: 12px;
+  color: var(--danger);
+  font-size: 15px;
+}
+
+/* 정리 중 */
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.dots { display: flex; gap: 10px; }
+
+.dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+/* 3개 확인 */
+.plan-list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-list li {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.num {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-title { font-weight: 700; }
+
+.plan-step { color: var(--muted); font-size: 15px; margin-top: 2px; }
+
+.parked { margin-top: 16px; }
+
+/* 하나씩 하기 */
+.progress { display: flex; gap: 8px; }
+
+.progress span {
+  height: 6px;
+  flex: 1;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.progress span.done { background: var(--accent); }
+
+.focus {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 0;
+}
+
+.focus .count { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+.focus h1 { font-size: 34px; margin: 0; }
+
+.step-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.step-card .label { color: var(--accent); font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+
+.step-card .step { font-size: 19px; }
+
+/* 체크 순간 */
+.check {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: grid;
+  place-items: center;
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.check svg {
+  width: 56px;
+  height: 56px;
+  stroke: var(--on-accent);
+  stroke-width: 4;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw 0.35s 0.2s ease-out forwards;
+}
+
+@keyframes pop {
+  from { transform: scale(0.3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .check, .check svg, .dots span { animation: none; }
+  .check svg { stroke-dashoffset: 0; }
+}

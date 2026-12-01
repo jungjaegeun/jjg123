@@ -4,6 +4,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+const EFFORT = process.env.CLAUDE_EFFORT || "low";
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 20);
 const MAX_INPUT_CHARS = 3000;
 const MAX_CARRIED = 30;
@@ -88,6 +89,48 @@ function mockPlan(text, carried) {
 
 let client;
 
+// Claude에게 정리를 요청한다. 서버 함수와 scripts/compare.js가 같은 요청을 쓰도록 여기 한 곳에 둔다.
+export async function requestPlan({ text, carried = [], priorities = "", model = MODEL, effort = EFFORT }) {
+  const userMessage = [
+    "내 우선순위 기준:",
+    priorities || "(적어 둔 기준 없음)",
+    "",
+    "오늘 밤 쏟아낸 내용:",
+    text || "(새로 적은 내용 없음)",
+    "",
+    "보관 중이던 일:",
+    carried.length ? carried.map((c) => `- ${c}`).join("\n") : "(없음)",
+  ].join("\n");
+
+  client ??= new Anthropic();
+
+  const request = {
+    model,
+    max_tokens: 4000,
+    system: SYSTEM,
+    messages: [{ role: "user", content: userMessage }],
+    output_config: {
+      effort,
+      format: { type: "json_schema", schema: SCHEMA },
+    },
+  };
+  // 모델이 안전 분류기 때문에 응답을 거절하면 API가 다른 모델로 한 번 더 시도한다.
+  // Haiku는 서버 측 fallback을 지원하지 않으므로 뺀다.
+  if (!model.includes("haiku")) {
+    request.betas = ["server-side-fallback-2026-07-01"];
+    request.fallbacks = "default";
+  }
+
+  const response = await client.beta.messages.create(request);
+  const result = { plan: null, stopReason: response.stop_reason, usage: response.usage, model: response.model };
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return result;
+
+  const textBlock = response.content.find((b) => b.type === "text");
+  const parsed = JSON.parse(textBlock.text);
+  result.plan = { tasks: parsed.tasks.slice(0, 3), parked: parsed.parked };
+  return result;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return send(res, 405, { error: "POST 요청만 받아요." });
@@ -126,53 +169,20 @@ export default async function handler(req, res) {
     return send(res, 200, mockPlan(text, carried));
   }
 
-  const userMessage = [
-    "내 우선순위 기준:",
-    priorities || "(적어 둔 기준 없음)",
-    "",
-    "오늘 밤 쏟아낸 내용:",
-    text || "(새로 적은 내용 없음)",
-    "",
-    "보관 중이던 일:",
-    carried.length ? carried.map((c) => `- ${c}`).join("\n") : "(없음)",
-  ].join("\n");
-
   try {
-    client ??= new Anthropic();
+    const { plan, stopReason, usage, model } = await requestPlan({ text, carried, priorities });
 
-    const request = {
-      model: MODEL,
-      max_tokens: 4000,
-      system: SYSTEM,
-      messages: [{ role: "user", content: userMessage }],
-      output_config: {
-        effort: "low",
-        format: { type: "json_schema", schema: SCHEMA },
-      },
-    };
-    // 모델이 안전 분류기 때문에 응답을 거절하면 API가 다른 모델로 한 번 더 시도한다.
-    // Haiku는 서버 측 fallback을 지원하지 않으므로 뺀다.
-    if (!MODEL.includes("haiku")) {
-      request.betas = ["server-side-fallback-2026-07-01"];
-      request.fallbacks = "default";
-    }
+    // 호출마다 토큰 사용량을 남긴다. 비용을 실제 숫자로 확인하는 근거다.
+    console.log(JSON.stringify({ event: "plan", model, stop_reason: stopReason, usage }));
 
-    const response = await client.beta.messages.create(request);
-
-    if (response.stop_reason === "refusal") {
+    if (stopReason === "refusal") {
       return send(res, 422, { error: "이 내용은 정리할 수 없었어요. 표현을 바꿔서 다시 적어 주세요." });
     }
-    if (response.stop_reason === "max_tokens") {
+    if (stopReason === "max_tokens") {
       return send(res, 502, { error: "내용이 너무 길어 정리가 끊겼어요. 조금 줄여서 다시 해 주세요." });
     }
 
-    const textBlock = response.content.find((b) => b.type === "text");
-    const plan = JSON.parse(textBlock.text);
-
-    return send(res, 200, {
-      tasks: plan.tasks.slice(0, 3),
-      parked: plan.parked,
-    });
+    return send(res, 200, plan);
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
       console.error("API 키가 없거나 잘못됐습니다. ANTHROPIC_API_KEY를 확인하세요.");

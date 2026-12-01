@@ -6,6 +6,7 @@
 
   // state.tasks: [{ title, firstStep, done }]  내일(오늘) 할 3개, 하는 순서대로
   // state.parked: [string]                      보관 중인 나머지
+  // state.priorities: string                    사용자가 적어 둔 우선순위 기준
   const state = load();
   let draft = null; // 확인 전의 정리 결과
   let dumpText = "";
@@ -15,9 +16,12 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (saved && Array.isArray(saved.tasks) && Array.isArray(saved.parked)) return saved;
+      if (saved && Array.isArray(saved.tasks) && Array.isArray(saved.parked)) {
+        if (typeof saved.priorities !== "string") saved.priorities = "";
+        return saved;
+      }
     } catch {}
-    return { tasks: [], parked: [] };
+    return { tasks: [], parked: [], priorities: "" };
   }
 
   function save() {
@@ -81,10 +85,40 @@
       el("h1", { text: "머릿속 할 일, 전부 쏟아내세요" }),
       el("p", { class: "sub", text: "순서도 정리도 필요 없어요. 내일 할 3개는 제가 고를게요." }),
       el("div", { class: "dump-box" }, [textarea, mic]),
+      prioritySection(),
       carriedSection(submit, canSubmit),
       errorText ? el("p", { class: "error", role: "alert", text: errorText }) : null,
       el("div", { class: "actions" }, submit),
     );
+  }
+
+  // 고르는 기준을 사용자가 직접 적어 두는 곳. 한 번 적으면 계속 쓰인다.
+  function prioritySection() {
+    const summary = el("summary");
+    const label = () => {
+      summary.textContent = state.priorities.trim() ? "내 우선순위 기준 (적용 중)" : "내 우선순위 기준 적어 두기";
+    };
+    label();
+    const input = el("textarea", {
+      id: "priorities",
+      maxlength: "500",
+      placeholder: "예) 마감 있는 회사 일이 먼저. 병원·관공서처럼 문 닫는 시간이 있는 일은 꼭 넣기. 운동은 이틀에 한 번.",
+      "aria-label": "내 우선순위 기준",
+      oninput: () => {
+        state.priorities = input.value;
+        save();
+        label();
+      },
+    });
+    input.value = state.priorities;
+    return el("details", { class: "prio" }, [
+      summary,
+      el("p", {
+        class: "hint",
+        text: "적어 두면 이 기준을 먼저 따라요. 비워 두면 마감이 가까운 일, 미루면 문제가 커지는 일 순서로 골라요.",
+      }),
+      input,
+    ]);
   }
 
   function carriedSection(submit, canSubmit) {
@@ -161,7 +195,7 @@
       const response = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: dumpText, carried: state.parked }),
+        body: JSON.stringify({ text: dumpText, carried: state.parked, priorities: state.priorities }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "정리하는 중에 문제가 생겼어요. 다시 시도해 주세요.");
@@ -186,6 +220,7 @@
           el("span", { class: "num", text: String(index + 1) }),
           el("div", {}, [
             el("p", { class: "plan-title", text: task.title }),
+            task.reason ? el("p", { class: "plan-why", text: task.reason }) : null,
             el("p", { class: "plan-step", text: task.first_step }),
           ]),
         ]),
@@ -218,13 +253,56 @@
     draft = null;
     dumpText = "";
     save();
+    syncNotification();
+    viewGoodnight();
+  }
+
+  function viewGoodnight() {
+    const canAsk = swRegistration && Notification.permission === "default";
+    const pinned = swRegistration && Notification.permission === "granted";
     show(
       el("div", { class: "center" }, [
         el("h1", { text: "정리 끝났어요" }),
         el("p", { class: "sub", text: "내일 이 앱을 열면 첫 번째 일 하나만 보여드릴게요. 이제 쉬어도 돼요." }),
+        pinned ? el("p", { class: "sub", text: "잠금 화면 알림에도 띄워 뒀어요." }) : null,
       ]),
-      el("div", { class: "actions" }, el("button", { class: "ghost", text: "지금 바로 시작하기", onclick: viewFocus })),
+      el("div", { class: "actions stack" }, [
+        canAsk ? el("button", { class: "primary", text: "잠금 화면에 띄우기", onclick: askNotification }) : null,
+        el("button", { class: "ghost", text: "지금 바로 시작하기", onclick: viewFocus }),
+      ]),
     );
+  }
+
+  // 잠금 화면 알림: 할 일 3개를 지워지지 않는 조용한 알림으로 띄워 둔다.
+  // 서비스 워커가 등록된 곳(설치한 웹앱)에서만 동작한다.
+  const NOTIFICATION_TAG = "naeil3-plan";
+  let swRegistration = null;
+
+  async function askNotification() {
+    await Notification.requestPermission();
+    await syncNotification();
+    viewGoodnight();
+  }
+
+  async function syncNotification() {
+    if (!swRegistration || Notification.permission !== "granted") return;
+    try {
+      const left = remaining();
+      if (left.length === 0) {
+        const shown = await swRegistration.getNotifications({ tag: NOTIFICATION_TAG });
+        shown.forEach((n) => n.close());
+        return;
+      }
+      const doneCount = state.tasks.length - left.length;
+      await swRegistration.showNotification(doneCount ? `할 일 ${left.length}개 남았어요` : `이번에 할 일 ${left.length}개`, {
+        body: left.map((task, index) => `${index + 1}. ${task.title}`).join("\n"),
+        tag: NOTIFICATION_TAG,
+        icon: "icon-192.png",
+        badge: "icon-192.png",
+        silent: true,
+        requireInteraction: true,
+      });
+    } catch {}
   }
 
   // 4. 하나씩 하기
@@ -258,6 +336,7 @@
   function complete(task) {
     task.done = true;
     save();
+    syncNotification();
     if (navigator.vibrate) navigator.vibrate(30);
     const checkIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     checkIcon.setAttribute("viewBox", "0 0 32 32");
@@ -277,6 +356,7 @@
     state.tasks.splice(state.tasks.indexOf(task), 1);
     state.tasks.push(task);
     save();
+    syncNotification();
     viewFocus();
   }
 
@@ -285,6 +365,7 @@
     state.parked = [...remaining().map((t) => t.title), ...state.parked];
     state.tasks = [];
     save();
+    syncNotification();
     viewDump();
   }
 
@@ -305,4 +386,15 @@
   }
 
   route();
+
+  if ("serviceWorker" in navigator && "Notification" in window) {
+    navigator.serviceWorker
+      .register("sw.js")
+      .then(() => navigator.serviceWorker.ready)
+      .then((registration) => {
+        swRegistration = registration;
+        syncNotification();
+      })
+      .catch(() => {});
+  }
 })();

@@ -139,9 +139,20 @@ textarea::placeholder { color: var(--muted); }
   color: #fff;
 }
 
-.carried { margin-top: 16px; }
+.prio { margin-top: 16px; }
 
-.carried summary, .parked summary {
+.carried { margin-top: 4px; }
+
+.prio .hint { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+
+.prio textarea {
+  display: block;
+  min-height: 104px;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
+.prio summary, .carried summary, .parked summary {
   color: var(--muted);
   font-size: 15px;
   cursor: pointer;
@@ -242,7 +253,9 @@ textarea::placeholder { color: var(--muted); }
 
 .plan-title { font-weight: 700; }
 
-.plan-step { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.plan-why { color: var(--accent); font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+.plan-step { color: var(--muted); font-size: 15px; margin-top: 4px; }
 
 .parked { margin-top: 16px; }
 

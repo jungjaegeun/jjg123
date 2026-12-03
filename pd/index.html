@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>무대본 PD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 한 줄 컬럼의 기획실 → 큐시트 → 촬영(한 화면, 스케치북 큐카드) → 편집 노트 */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --line: #d5dbe4;
+  --ink: #18202b;
+  --ink-soft: #5a6676;
+  --marker: #2447c9;          /* 보드마커 파랑: 주 액션 */
+  --marker-ink: #ffffff;
+  --tally: #d92d34;           /* 탤리 라이트 빨강: 녹화 중 */
+  --highlight: #ffe066;       /* 형광펜 */
+  --highlight-ink: #3a2f00;
+  --paper: #fffdf5;           /* 스케치북 종이 */
+  --paper-ink: #1b1f27;
+  --paper-ring: #b9c0cb;
+  --warn: #b45f06;
+  --font-ui: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-marker: "Gaegu", "Nanum Pen Script", "IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --surface: #1b212b; --line: #2f3846; --ink: #e9edf3; --ink-soft: #9aa6b6;
+    --marker: #7d9bff; --marker-ink: #0d1430; --tally: #ff5a60; --highlight: #ffe066; --highlight-ink: #3a2f00;
+    --paper: #f4efe0; --paper-ink: #1b1f27; --paper-ring: #8a93a1; --warn: #f0a94a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1b212b; --line: #2f3846; --ink: #e9edf3; --ink-soft: #9aa6b6;
+  --marker: #7d9bff; --marker-ink: #0d1430; --tally: #ff5a60; --highlight: #ffe066; --highlight-ink: #3a2f00;
+  --paper: #f4efe0; --paper-ink: #1b1f27; --paper-ring: #8a93a1; --warn: #f0a94a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-ui); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+#app { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+h1, h2, h3 { margin: 0; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 1.7rem; font-weight: 700; }
+h2 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
+
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.slate { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase;
+  background: var(--ink); color: var(--bg); padding: 2px 8px; border-radius: 3px; }
+.sub { color: var(--ink-soft); font-size: .95rem; }
+.label { font-size: .8rem; font-weight: 600; color: var(--ink-soft); letter-spacing: .04em; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+input[type="text"], textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical;
+}
+textarea { min-height: 76px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 14px; font-size: .92rem; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 16px; font-weight: 600; }
+.btn.primary { background: var(--marker); color: var(--marker-ink); border-color: var(--marker); }
+.btn.rec { background: var(--tally); color: #fff; border-color: var(--tally); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 5px 10px; font-size: .85rem; font-weight: 500; }
+.btn:disabled { opacity: .5; cursor: default; }
+.note { font-size: .88rem; color: var(--ink-soft); }
+.status { font-size: .88rem; color: var(--ink-soft); min-height: 1.4em; }
+.pill { display: inline-block; font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft); }
+.pill.ai { border-color: var(--marker); color: var(--marker); }
+mark.hl { background: var(--highlight); color: var(--highlight-ink); padding: 0 4px; border-radius: 2px; }
+
+.ideas { display: flex; flex-direction: column; gap: 6px; }
+.idea { text-align: left; border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 8px 12px; }
+.idea small { display: block; color: var(--ink-soft); }
+
+/* 큐시트 */
+.seg { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.seg:first-of-type { border-top: 0; padding-top: 0; }
+.seg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.seg-head .time { font-family: var(--font-mono); font-size: .85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.qrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: start; }
+.qrow textarea { min-height: 0; font-family: var(--font-marker); font-size: 1.25rem; line-height: 1.35; background: var(--paper); color: var(--paper-ink); border-color: var(--paper-ring); }
+.qrow .hint { grid-column: 1 / -1; font-size: .85rem; color: var(--ink-soft); padding-left: 4px; }
+
+/* 촬영 */
+#shoot { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
+.shoot-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tc { font-family: var(--font-mono); font-size: 1.3rem; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; }
+.tally { width: 12px; height: 12px; border-radius: 50%; background: var(--tally); }
+@media (prefers-reduced-motion: no-preference) { .tally { animation: blink 1.6s steps(2, start) infinite; } }
+@keyframes blink { to { opacity: .25; } }
+.segnow { font-size: .92rem; font-weight: 600; }
+.segnow .time { font-family: var(--font-mono); font-weight: 500; color: var(--ink-soft); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.segnow.over .time { color: var(--warn); }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--marker); width: 0; }
+.cue-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.card { flex: 1; min-height: 0; background: var(--paper); color: var(--paper-ink); border-radius: 6px; border: 1px solid var(--paper-ring);
+  padding: 34px 22px 22px; display: flex; flex-direction: column; justify-content: center; gap: 14px; overflow: auto; position: relative; }
+.card::before { content: ""; position: absolute; left: 14px; right: 14px; top: 8px; height: 14px;
+  background: radial-gradient(circle at 9px 7px, var(--bg) 0 5px, var(--paper-ring) 5px 6px, transparent 6.5px) 0 0 / 28px 14px repeat-x; }
+.card .kind { align-self: flex-start; font-size: .85rem; font-weight: 700; background: var(--highlight); color: var(--highlight-ink); padding: 1px 8px; border-radius: 2px; }
+.card .q { font-family: var(--font-marker); font-weight: 700; font-size: clamp(1.9rem, 6.2vw, 3.4rem); line-height: 1.22; word-break: keep-all; overflow-wrap: anywhere; }
+.card .hint { font-size: 1rem; color: #5b6472; }
+.card .big { font-family: var(--font-marker); font-size: clamp(4rem, 22vw, 9rem); text-align: center; line-height: 1; }
+.pdnote { font-size: .95rem; font-weight: 600; color: var(--warn); min-height: 1.5em; }
+.heard { font-size: .9rem; color: var(--ink-soft); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.heard span { direction: ltr; unicode-bidi: plaintext; }
+.nextup { font-size: .85rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.controls .next { grid-column: 1 / -1; padding: 18px; font-size: 1.2rem; }
+.controls .btn { padding: 12px 4px; font-size: .92rem; }
+.controls kbd { display: block; font-family: var(--font-mono); font-size: .68rem; font-weight: 500; opacity: .6; }
+@media (hover: none) { .controls kbd { display: none; } }
+
+/* 편집 노트 */
+.stats { display: flex; gap: 20px; flex-wrap: wrap; }
+.stats b { display: block; font-family: var(--font-mono); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.tl { display: flex; flex-direction: column; gap: 8px; }
+.tl-item { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; font-size: .95rem; }
+.tl-item .t { font-family: var(--font-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.tl-item .said { color: var(--ink-soft); font-size: .88rem; }
+.tl-item.seg-start { font-weight: 700; border-top: 1px solid var(--line); padding-top: 8px; }
+.tag { font-size: .75rem; font-weight: 700; padding: 0 6px; border-radius: 2px; margin-right: 6px; }
+.tag.good { background: var(--highlight); color: var(--highlight-ink); }
+.tag.ng { background: var(--tally); color: #fff; }
+.tag.kind { border: 1px solid var(--line); color: var(--ink-soft); font-weight: 600; }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.copyarea { font-family: var(--font-mono); font-size: .8rem; min-height: 140px; }
+.hist { display: flex; justify-content: space-between; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
+.hist:first-of-type { border-top: 0; padding-top: 0; }
+.hist > div { min-width: 0; }
+</style>
+
+<div id="app"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ───────── 채널·PD 기준 (AI에 보내는 지시문) ───────── */
+const CHANNEL = `채널: "정신없는 정신과 의사". ADHD 당사자이자 정신과 전문의가 혼자 운영한다. 슬로건 "똑똑한데 실행이 안 되는 분들께."
+타깃: 실행이 안 되는 완벽주의 직장인, 수험생·재수생.
+감성: 따뜻한 위로. 정신의학은 주인공이 아니라 도구이고, 원장님 본인 서사가 중심이다. 말투는 편안한 존댓말.
+반응이 좋았던 영상의 공통점: 시청자가 겪는 구체적 장면 / "의지력 문제가 아니다"라는 자기비난 해제 / 바로 따라 할 아주 작은 도구(10초, 한 칸).`;
+
+const PD_RULES = `당신은 이 채널의 PD다. 원장님은 대본 없이 카메라 앞에 앉아 있고, 당신이 카메라 옆에서 질문을 던져 촬영을 이끈다.
+- 질문은 일반인 눈높이로, 한 번에 하나만, 소리 내어 읽었을 때 자연스러운 1~2문장(60자 안팎)의 존댓말로 쓴다. 호칭은 "원장님".
+- 설명을 요구하기 전에 장면과 경험을 먼저 묻는다. "네/아니오"로 끝나는 질문은 쓰지 않는다.
+- 답을 대신 써주지 않는다. hint는 답이 아니라 원장님이 떠올릴 키워드 2~4개다.
+- 시청자를 대신해 솔직하게 딴지를 거는 질문을 섞는다.
+- 막연한 답이 나올 자리에는 숫자나 구체적인 날을 묻는다("정확히 몇 번이요?", "그게 언제였어요?").
+- 의료 안전: 시청자 개인을 진단하게 만드는 질문, 약 이름별 용량, 실제 환자를 특정할 수 있는 사례, 치료 효과 보장이나 병원 홍보로 이어지는 질문은 만들지 않는다.`;
+
+/* ───────── 내장 질문 은행 (AI 없이도 동작) ───────── */
+const TARGETS = { worker: "완벽주의 직장인", student: "수험생·재수생", both: "직장인과 수험생 모두" };
+const FORMATS = {
+  interview: { name: "PD 인터뷰", desc: "PD가 일반인 눈높이로 묻고 원장님이 답하는 기본형" },
+  story:     { name: "내 이야기 썰", desc: "원장님이 겪은 하루를 장면 중심으로 끌어내는 형" },
+  flip:      { name: "흔한 조언 뒤집기", desc: "다들 하는 조언에 PD가 딴지를 걸며 시작하는 형" },
+  comments:  { name: "댓글·사연 읽기", desc: "PD가 시청자 댓글을 읽어주고 원장님이 답하는 형" },
+};
+const SEGS = [
+  { key: "hook",  name: "훅",        goal: "첫 30초. 시청자가 '내 얘기다' 싶은 장면" },
+  { key: "story", name: "내 이야기", goal: "원장님이 똑같이 겪은 날. 시간·장소·물건" },
+  { key: "why",   name: "왜 그런가", goal: "의지 문제가 아닌 이유. 비유 하나" },
+  { key: "tool",  name: "작은 도구", goal: "오늘 바로 할 수 있는 가장 작은 것" },
+  { key: "close", name: "마무리",    goal: "위로 한 문장 + 오늘 해볼 한 가지" },
+];
+const RATIO = {
+  interview: [10, 25, 20, 30, 15],
+  story:     [10, 40, 15, 20, 15],
+  flip:      [15, 20, 25, 25, 15],
+  comments:  [10, 15, 30, 30, 15],
+};
+const Q = (q, hint = "") => ({ q, hint });
+const BANK = {
+  hook: [
+    Q("원장님, 오늘 주제가 \"{t}\"인데요. 이걸 겪는 사람은 어떤 순간에 '아, 내 얘기다' 싶을까요? 장면으로 말해 주세요.", "시간, 장소, 손에 든 것"),
+    Q("이 영상을 끝까지 보면 뭐가 달라져요? 한 문장으로 약속해 주세요.", "의지 문제가 아니다, 작은 것 하나"),
+    Q("그 순간에 사람들은 보통 자기한테 뭐라고 해요?", "자책하는 말 그대로"),
+  ],
+  story: [
+    Q("원장님도 이런 적 있으세요? 제일 기억나는 날 하나만 얘기해 주세요.", "언제, 어디서"),
+    Q("그날 눈앞에 뭐가 있었어요? 그 장면을 그대로 묘사해 주세요.", "책상 위, 화면, 시계"),
+    Q("그때 스스로한테 뭐라고 하셨어요?", "속으로 한 말"),
+    Q("그 뒤로 어떻게 됐어요? 솔직한 결말이 궁금해요.", "망한 얘기도 좋아요"),
+    Q("지금 돌아보면 그때의 원장님한테 뭐라고 해주고 싶으세요?", "한 문장"),
+  ],
+  why: [
+    Q("근데 솔직히요, 이거 그냥 의지가 약한 거 아니에요?", "의지 문제가 아닌 이유"),
+    Q("그럴 때 머릿속에서는 무슨 일이 벌어지는 거예요? 중학생한테 설명하듯이요.", "쉬운 말로"),
+    Q("비유 하나로 설명하면 뭐랑 비슷해요?", "일상 물건에 빗대기"),
+    Q("이걸 모르고 계속 자기 탓만 하면 어떻게 돼요?", "악순환"),
+  ],
+  tool: [
+    Q("그래서 오늘 당장 뭘 하면 돼요? 제일 작은 것 하나만요.", "10초, 한 칸, 한 단어"),
+    Q("그걸 언제, 어떻게 해요? 지금 여기서 한 번 보여주세요.", "시연"),
+    Q("해봤는데 안 되면요? 그럴 땐 어떡해요?", "실패했을 때 다음 수"),
+    Q("원장님은 이걸 실제로 하세요? 언제 마지막으로 하셨어요?", "최근 경험"),
+    Q("하나 더 있다면요? 이번엔 더 게으른 사람용으로요.", "더 작은 버전"),
+  ],
+  close: [
+    Q("오늘 얘기를 한 문장으로 정리하면요?", "핵심 한 줄"),
+    Q("지금 이 영상 보면서 자책하고 있는 분한테 한마디만 해주세요. 카메라 보고요.", "위로"),
+    Q("오늘 딱 하나만 해본다면 뭘 하면 될까요?", "오늘의 숙제"),
+  ],
+};
+const FORMAT_OVERRIDES = {
+  story: {
+    hook: [
+      Q("원장님, \"{t}\" 하면 제일 먼저 떠오르는 날이 언제예요? 그날 얘기부터 해주세요.", "그날 아침부터"),
+      Q("그 얘기, 지금 보는 분들이랑 무슨 상관이 있어요?", "시청자와 연결"),
+    ],
+  },
+  flip: {
+    hook: [
+      Q("원장님, \"{t}\" 얘기하면 다들 뭐라고 조언하죠? 제일 흔한 걸로요.", "'그냥 시작해' 같은 말"),
+      Q("그 조언, 원장님은 직접 해보셨어요? 어떻게 됐어요?", "실패담"),
+      Q("그럼 그 조언이 틀린 거예요? 왜 안 먹히는 거죠?", "누구한테 안 맞는지"),
+    ],
+    why: [
+      Q("그래도 그 조언대로 해서 잘된 사람도 있잖아요. 뭐가 다른 거예요?", "뇌가 다르게 반응"),
+      Q("그럴 때 머릿속에서는 무슨 일이 벌어지는 거예요? 중학생한테 설명하듯이요.", "쉬운 말로"),
+      Q("비유 하나로 설명하면 뭐랑 비슷해요?", "일상 물건에 빗대기"),
+    ],
+    tool: [
+      Q("그럼 그 조언 대신 뭘 하면 돼요? 제일 작은 것 하나만요.", "뒤집은 버전"),
+      Q("그걸 언제, 어떻게 해요? 지금 여기서 한 번 보여주세요.", "시연"),
+      Q("해봤는데 안 되면요? 그럴 땐 어떡해요?", "실패했을 때 다음 수"),
+    ],
+  },
+  comments: {
+    hook: [
+      Q("원장님, 오늘은 댓글을 좀 들고 왔어요. \"{t}\" 얘기가 정말 많더라고요. 왜 이렇게 많을까요?", "흔한 고민"),
+    ],
+    story: [
+      Q("댓글 읽기 전에요, 원장님도 이런 적 있으세요? 짧게 하나만요.", "최근 경험"),
+    ],
+    close: [
+      Q("오늘 댓글 주신 분들한테 한마디 해주세요. 카메라 보고요.", "위로"),
+      Q("오늘 딱 하나만 해본다면 뭘 하면 될까요?", "오늘의 숙제"),
+    ],
+  },
+};
+const FOLLOWUPS = [
+  "예를 들면요?", "그때 기분이 어땠어요?", "조금만 더 쉽게 말해 주세요.", "그 다음엔 어떻게 됐어요?",
+  "방금 그 말, 한 문장으로 다시 해주세요.", "그게 왜 그런 거예요?", "숫자로 말하면 어느 정도예요?",
+  "그걸 처음 알았을 때 어떠셨어요?", "그 장면을 조금만 더 자세히요. 뭐가 보였어요?",
+  "왜 그렇게까지 하셨어요?", "다시 그날로 돌아가도 똑같이 하실 것 같아요?", "저 같은 사람은 그걸 어떻게 알아챌 수 있어요?",
+];
+const PUSHBACKS = {
+  worker: ["바쁜 직장인은 그럴 시간도 없는데요?", "회사에서 그러면 눈치 보이지 않아요?"],
+  student: ["당장 다음 주가 시험인 사람은요?", "부모님은 그냥 핑계라고 하시던데요?"],
+  any: [
+    "근데 그건 원장님이니까 되는 거 아니에요?", "그거 다 아는 얘기 아닌가요? 뭐가 달라요?",
+    "그래도 안 되는 사람은요?", "솔직히 그냥 게으른 거랑 뭐가 달라요?", "그걸 매일 할 수 있을까요? 사흘 하다 말 것 같은데요.",
+  ],
+};
+const IDEA_SEEDS = [
+  { t: "쉬는 날에도 쉰 것 같지 않은 이유", who: "직장인" },
+  { t: "계획만 세우다 하루가 끝나는 사람", who: "직장인·수험생" },
+  { t: "답장 하나를 며칠씩 미루게 되는 이유", who: "직장인" },
+  { t: "시험 2주 전, 갑자기 방 청소가 하고 싶어지는 이유", who: "수험생" },
+  { t: "공부 시작 전 10분이 제일 힘든 이유", who: "수험생" },
+  { t: "완벽하게 하려다 시작도 못 한 일", who: "직장인" },
+  { t: "'내일부터'가 반복되는 사람에게", who: "직장인·수험생" },
+  { t: "퇴근하면 아무것도 못 하는 저녁", who: "직장인" },
+];
+const SAFETY_CHECK = [
+  "실제 환자로 특정될 수 있는 이야기가 들어가지 않았나요?",
+  "약 이름과 용량, 복용법을 구체적으로 말한 부분이 없나요?",
+  "\"당신은 ADHD입니다\"처럼 시청자를 단정한 말이 없나요? 자가 체크는 참고용이라고 말했나요?",
+  "\"완치\", 효과 보장, 병원 방문을 유도하는 말이 없나요?",
+];
+
+/* ───────── 유틸 ───────── */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (sec) => { sec = Math.max(0, Math.round(sec)); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("pd." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("pd." + k, JSON.stringify(v)); } catch { /* 저장 불가 환경에서도 동작 */ } },
+};
+function picker(list) { let pool = []; return () => { if (!pool.length) pool = list.slice().sort(() => Math.random() - 0.5); return pool.pop(); }; }
+
+/* ───────── 상태 ───────── */
+const S = {
+  view: "home",
+  form: store.get("form", { topic: "", target: "worker", format: "interview", minutes: 7, memo: "" }),
+  mode: store.get("mode", "screen"),      // screen | listen | voice
+  plan: null,
+  shoot: null,
+  session: null,
+  history: store.get("history", []),
+  ideas: null,
+  status: "",
+  caps: { sample: null, tts: null, dictation: null, ready: false },
+};
+
+/* ───────── 듣기·말하기·AI 어댑터 ───────── */
+const ears = { kind: null, on: false, rec: null, onFinal: () => {}, onPartial: () => {}, onState: () => {} };
+function earsAvailable() { return !!(S.caps.dictation || window.SpeechRecognition || window.webkitSpeechRecognition); }
+function earsStart() {              // 반드시 클릭 핸들러 안에서 동기 호출
+  const d = S.caps.dictation;
+  if (d) {
+    ears.kind = "claude";
+    if (!ears.bound) {
+      ears.bound = true;
+      d.onFinal((e) => ears.onFinal(e.text));
+      d.onPartial((e) => ears.onPartial(e.text));
+      d.onState((e) => { ears.on = e.state === "listening"; ears.onState(e.state, e.reason); });
+    }
+    d.start({ language: "ko" }).catch((e) => ears.onState("idle", e && e.code));
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  ears.kind = "web";
+  const rec = new SR();
+  rec.lang = "ko-KR"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = (ev) => {
+    let partial = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) ears.onFinal(" " + r[0].transcript.trim()); else partial += r[0].transcript;
+    }
+    ears.onPartial(partial);
+  };
+  rec.onstart = () => { ears.on = true; ears.onState("listening"); };
+  rec.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { ears.want = false; ears.onState("idle", "not_granted"); } };
+  rec.onend = () => { ears.on = false; if (ears.want) { try { rec.start(); } catch { /* 이미 시작됨 */ } } else ears.onState("idle", "stopped"); };
+  ears.rec = rec; ears.want = true;
+  try { rec.start(); } catch { /* 무시 */ }
+}
+function earsStop() {
+  ears.want = false;
+  if (ears.kind === "claude" && S.caps.dictation) S.caps.dictation.stop().catch(() => {});
+  if (ears.kind === "web" && ears.rec) { try { ears.rec.stop(); } catch { /* 무시 */ } }
+}
+function voiceAvailable() { return !!(S.caps.tts || window.speechSynthesis); }
+function say(text) {
+  if (S.caps.tts) { S.caps.tts.speak(text, { language: "ko" }).catch(() => {}); return; }
+  if (window.speechSynthesis) {
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1.05; speechSynthesis.speak(u); } catch { /* 무시 */ }
+  }
+}
+function hush() { if (S.caps.tts) S.caps.tts.stop(); else if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch { /* 무시 */ } } }
+
+let aiOff = false;                  // 거절·미지원이면 이번 방문 동안 AI 기능을 숨긴다
+const aiOn = () => !!S.caps.sample && !aiOff;
+async function askJSON(prompt, opts = {}) {
+  try { return await S.caps.sample.json(prompt, opts); }
+  catch (e) {
+    if (e && ["not_granted", "sampling_disabled", "capability_disabled", "capability_removed", "not_declared", "session_expired"].includes(e.code)) { aiOff = true; }
+    throw e;
+  }
+}
+async function initCaps() {
+  const c = window.claude;
+  if (c && typeof c.use === "function") {
+    const [sample, tts, dictation] = await Promise.all(["sample", "tts", "dictation"].map((n) => c.use(n).catch(() => null)));
+    S.caps = { sample, tts, dictation, ready: true };
+  } else S.caps.ready = true;
+  if (S.mode === "listen" && !earsAvailable()) S.mode = "screen";
+  if (S.mode === "voice" && !voiceAvailable()) S.mode = "screen";
+  if (S.view === "home" || S.view === "sheet" || S.view === "wrap") render();
+}
+
+/* ───────── 큐시트 만들기 ───────── */
+function segMinutes(format, minutes) { return RATIO[format].map((r) => Math.round(minutes * 60 * r / 100)); }
+function offlinePlan(f) {
+  const secs = segMinutes(f.format, f.minutes);
+  const ov = FORMAT_OVERRIDES[f.format] || {};
+  const lines = f.memo.split("\n").map((s) => s.trim()).filter(Boolean);
+  const segments = SEGS.map((sg, i) => {
+    const want = Math.max(1, Math.min(5, Math.round(secs[i] / 40)));
+    let qs = (ov[sg.key] || BANK[sg.key]).slice(0, want);
+    if (f.format === "comments" && sg.key === "why") {
+      const picked = lines.slice(0, 4);
+      qs = picked.length
+        ? picked.map((c) => Q(`시청자 한 분이 이렇게 쓰셨어요. "${c}" 원장님은 뭐라고 답해주고 싶으세요?`, "공감 먼저, 그다음 이유"))
+        : [Q("(여기에 읽어줄 댓글을 적어 주세요) 원장님은 뭐라고 답해주고 싶으세요?", "공감 먼저, 그다음 이유")];
+      qs.push(Q("이런 댓글 다는 분들이 공통으로 오해하는 게 있다면요?", "의지 문제가 아니다"));
+    }
+    return { key: sg.key, name: sg.name, goal: sg.goal, seconds: secs[i], questions: qs.map((x) => ({ id: uid(), q: x.q.replaceAll("{t}", f.topic), hint: x.hint })) };
+  });
+  return { id: uid(), ...f, ai: false, workingTitle: f.topic, segments, createdAt: Date.now() };
+}
+async function aiPlan(f) {
+  const secs = segMinutes(f.format, f.minutes);
+  const segSpec = SEGS.map((sg, i) => `- key "${sg.key}" (${sg.name}, 약 ${secs[i]}초): ${sg.goal}. 질문 ${Math.max(1, Math.min(5, Math.round(secs[i] / 40)))}개`).join("\n");
+  const prompt = `${CHANNEL}\n\n${PD_RULES}\n\n아래 촬영의 큐시트를 만들어라.
+주제: ${f.topic}
+타깃: ${TARGETS[f.target]}
+진행 포맷: ${FORMATS[f.format].name} (${FORMATS[f.format].desc})
+목표 길이: ${f.minutes}분
+원장님 메모(꼭 넣고 싶은 에피소드나 읽을 댓글, 없을 수 있음):
+${f.memo || "(없음)"}
+
+구간은 정확히 아래 5개, 이 순서로:
+${segSpec}
+
+메모에 에피소드가 있으면 그 에피소드를 끌어내는 질문을 '내 이야기'에 넣고, 댓글이 있으면 PD가 그 댓글을 읽어주는 질문으로 만든다. 메모에 없는 원장님 경험을 지어내 질문에 전제하지 않는다.
+JSON만 출력한다. 형식:
+{"working_title":"40자 안팎 가제","segments":[{"key":"hook","questions":[{"q":"질문","hint":"키워드, 키워드"}]}]}`;
+  const data = await askJSON(prompt, { cache: false });
+  const base = offlinePlan(f);
+  const byKey = {};
+  for (const s of (data && Array.isArray(data.segments) ? data.segments : [])) if (s && typeof s.key === "string") byKey[s.key] = s;
+  let used = 0;
+  for (const seg of base.segments) {
+    const got = byKey[seg.key];
+    const qs = got && Array.isArray(got.questions) ? got.questions.filter((x) => x && typeof x.q === "string" && x.q.trim()).slice(0, 6) : [];
+    if (qs.length) { used++; seg.questions = qs.map((x) => ({ id: uid(), q: x.q.trim(), hint: typeof x.hint === "string" ? x.hint.trim() : "" })); }
+  }
+  if (!used) throw new Error("empty plan");
+  base.ai = true;
+  if (data && typeof data.working_title === "string" && data.working_title.trim()) base.workingTitle = data.working_title.trim();
+  return base;
+}
+async function makePlan() {
+  const f = { ...S.form, topic: S.form.topic.trim() };
+  if (!f.topic) { setStatus("주제를 한 줄만 적어 주세요. 떠오르는 게 없으면 아래 'PD가 주제 던져주기'를 눌러 보세요."); return; }
+  store.set("form", S.form);
+  if (aiOn()) {
+    setStatus("PD가 큐시트를 짜는 중이에요. 길면 1분쯤 걸려요…");
+    try { S.plan = await aiPlan(f); S.status = ""; go("sheet"); return; }
+    catch { S.plan = offlinePlan(f); S.status = "AI PD를 쓸 수 없어서 기본 질문으로 큐시트를 짰어요."; go("sheet"); return; }
+  }
+  S.plan = offlinePlan(f); S.status = ""; go("sheet");
+}
+async function pitchIdeas() {
+  if (aiOn()) {
+    setStatus("PD가 주제를 고르는 중이에요…");
+    try {
+      const data = await askJSON(`${CHANNEL}\n\n이 채널에서 다음에 찍을 영상 주제 6개를 제안하라. 타깃이 실제로 겪는 구체적 장면에서 출발하고, 자기비난을 풀어주는 방향이어야 한다. 주제는 30자 안팎의 한 줄.${S.form.memo ? "\n원장님 메모: " + S.form.memo : ""}\nJSON만 출력: {"ideas":[{"t":"주제","who":"직장인 또는 수험생","why":"왜 이 주제인지 한 줄"}]}`, { cache: false });
+      const ideas = (data && Array.isArray(data.ideas) ? data.ideas : []).filter((x) => x && typeof x.t === "string").slice(0, 6);
+      if (ideas.length) { S.ideas = ideas.map((x) => ({ t: x.t, who: String(x.who || ""), why: String(x.why || ""), ai: true })); S.status = ""; render(); return; }
+    } catch { /* 아래 기본 목록으로 */ }
+  }
+  S.ideas = IDEA_SEEDS.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+  S.status = ""; render();
+}
+
+/* ───────── 촬영 ───────── */
+let tick = null, wake = null;
+const nextFollow = picker(FOLLOWUPS);
+let nextPush = picker(PUSHBACKS.any);
+function startShoot() {
+  const plan = S.plan;
+  const items = [];
+  plan.segments.forEach((seg, si) => seg.questions.forEach((x) => { if (x.q.trim()) items.push({ si, q: x.q.trim(), hint: x.hint }); }));
+  if (!items.length) { setStatus("질문이 하나도 없어요. 질문을 추가해 주세요."); return; }
+  const pool = PUSHBACKS.any.concat(plan.target === "student" ? PUSHBACKS.student : plan.target === "worker" ? PUSHBACKS.worker : PUSHBACKS.student.concat(PUSHBACKS.worker));
+  nextPush = picker(pool);
+  S.shoot = { plan, items, idx: -1, t0: 0, events: [], said: [], cur: null, curStart: 0, segStart: 0, segIdx: -1, heard: "", listening: false, note: "", count: 3, thinking: false };
+  S.session = null;
+  if (S.mode === "listen") {
+    ears.onFinal = onHeardFinal; ears.onPartial = (t) => { if (S.shoot) { S.shoot.partial = t; paintHeard(); } };
+    ears.onState = (st, reason) => { if (!S.shoot) return; S.shoot.listening = st === "listening"; if (st === "idle" && reason && reason !== "stopped") S.shoot.earsEnded = reason; paintHeard(); };
+    earsStart();
+  }
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").then((w) => { wake = w; }).catch(() => {});
+  S.view = "shoot"; render();
+  const cd = setInterval(() => {
+    if (!S.shoot) { clearInterval(cd); return; }
+    S.shoot.count--;
+    if (S.shoot.count > 0) { paintCard(); return; }
+    clearInterval(cd);
+    S.shoot.t0 = performance.now();
+    showItem(0);
+    tick = setInterval(paintClock, 250);
+  }, 1000);
+}
+const now = () => (S.shoot && S.shoot.t0 ? (performance.now() - S.shoot.t0) / 1000 : 0);
+function logEvent(type, text, extra = {}) { const sh = S.shoot; sh.events.push({ t: now(), type, text, si: sh.segIdx, ...extra }); }
+function showCue(kind, text, hint) {
+  const sh = S.shoot;
+  sh.cur = { kind, text, hint: hint || "" }; sh.curStart = now(); sh.note = ""; sh.heard = ""; sh.partial = "";
+  logEvent(kind, text);
+  paintCard(); paintClock(); paintHeard();
+  if (S.mode === "voice") say(text);
+}
+function showItem(i) {
+  const sh = S.shoot, it = sh.items[i];
+  sh.idx = i;
+  if (it.si !== sh.segIdx) { sh.segIdx = it.si; sh.segStart = now(); logEvent("seg", sh.plan.segments[it.si].name); }
+  showCue("q", it.q, it.hint);
+}
+function nextCue() {
+  const sh = S.shoot; if (!sh || !sh.t0) return;
+  if (sh.idx + 1 < sh.items.length) showItem(sh.idx + 1); else finishShoot();
+}
+async function followCue(kind) {
+  const sh = S.shoot; if (!sh || !sh.t0 || sh.thinking) return;
+  const answer = sh.heard.trim();
+  const fallback = kind === "push" ? nextPush() : nextFollow();
+  if (aiOn() && answer.length >= 20) {
+    sh.thinking = true; sh.note = "PD가 방금 답을 곱씹는 중…"; paintClock();
+    const at = sh.events.length;
+    const ask = askJSON(`${PD_RULES}\n\n촬영 중이다. 주제: ${sh.plan.topic}. 타깃: ${TARGETS[sh.plan.target]}.
+방금 PD의 질문: ${sh.cur.text}
+원장님의 답(음성 인식이라 오탈자가 있을 수 있음): ${answer.slice(-1500)}
+
+${kind === "push" ? "이 답을 듣고 시청자를 대신해 솔직하게 딴지를 거는 질문" : "이 답에서 더 듣고 싶은 구체적인 장면이나 감정을 끌어내는 꼬리질문"}을 하나만 만들어라. 답에 실제로 나온 표현을 짚어서 묻는다. 40자 안팎.
+JSON만 출력: {"q":"질문"}`, { modelTier: "quick", cache: false }).then((d) => (d && typeof d.q === "string" && d.q.trim()) || null).catch(() => null);
+    const q = await Promise.race([ask, new Promise((r) => setTimeout(() => r(null), 6000))]);
+    if (!S.shoot || S.shoot !== sh) return;
+    sh.thinking = false;
+    if (sh.events.length !== at) return;        // 기다리는 사이 이미 다음으로 넘어갔다
+    showCue(kind, q || fallback, "");
+    return;
+  }
+  showCue(kind, fallback, "");
+}
+function markCue(type) {
+  const sh = S.shoot; if (!sh || !sh.t0) return;
+  logEvent(type, sh.cur ? sh.cur.text : "");
+  sh.note = type === "good" ? "표시했어요. 편집 노트에 남습니다." : "NG 표시. 같은 질문 다시 갑니다, 편하게 한 번 더요.";
+  paintClock();
+}
+const COMMANDS = [[/다음\s*질문[.!?。]*$/, () => nextCue()], [/꼬리\s*질문[.!?。]*$/, () => followCue("follow")], [/딴지\s*(걸어\s*줘)?[.!?。]*$/, () => followCue("push")], [/여기\s*좋았어(요)?[.!?。]*$/, () => markCue("good")]];
+function onHeardFinal(text) {
+  const sh = S.shoot; if (!sh || !sh.t0) return;
+  let t = text;
+  for (const [re, fn] of COMMANDS) {
+    if (re.test(t.trim())) { t = t.trim().replace(re, ""); if (t.trim()) pushSaid(" " + t.trim()); fn(); return; }
+  }
+  pushSaid(t);
+}
+function pushSaid(t) {
+  const sh = S.shoot;
+  sh.heard += t; sh.partial = "";
+  const cueIdx = sh.events.map((e, i) => (["q", "follow", "push"].includes(e.type) ? i : -1)).filter((i) => i >= 0).pop();
+  const last = sh.said[sh.said.length - 1];
+  if (last && last.cue === cueIdx) last.text += t; else sh.said.push({ cue: cueIdx, text: t.replace(/^\s+/, "") });
+  paintHeard();
+}
+function finishShoot() {
+  const sh = S.shoot; if (!sh) return;
+  clearInterval(tick); tick = null;
+  earsStop(); hush();
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  const session = {
+    id: uid(), at: Date.now(), topic: sh.plan.topic, workingTitle: sh.plan.workingTitle, target: sh.plan.target, format: sh.plan.format,
+    duration: now(), events: sh.events, said: sh.said, review: null,
+  };
+  S.shoot = null; S.session = session;
+  if (session.duration > 5) { S.history = [session, ...S.history].slice(0, 20); store.set("history", S.history); }
+  go("wrap");
+}
+
+/* ───────── 편집 노트 ───────── */
+const KIND = { q: "", follow: "꼬리질문", push: "딴지" };
+function notesText(s) {
+  const d = new Date(s.at);
+  const out = [`[촬영 노트] ${s.workingTitle || s.topic}`, `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} · 총 ${fmt(s.duration)} · 시간은 '큐!' 기준 원본 타임코드`, ""];
+  s.events.forEach((e, i) => {
+    if (e.type === "seg") out.push(`\n■ ${fmt(e.t)} ${e.text}`);
+    else if (e.type === "good") out.push(`   ★ ${fmt(e.t)} 좋았어요`);
+    else if (e.type === "ng") out.push(`   ✕ ${fmt(e.t)} NG, 다시`);
+    else {
+      out.push(`  ${fmt(e.t)} ${KIND[e.type] ? "(" + KIND[e.type] + ") " : ""}${e.text}`);
+      const said = s.said.find((x) => x.cue === i);
+      if (said) out.push(`      답: ${said.text.trim()}`);
+    }
+  });
+  if (s.review) {
+    const r = s.review;
+    out.push("", "■ 제목 후보", ...r.titles.map((t) => "  - " + t), "", "■ 썸네일 문구", ...r.thumbs.map((t) => "  - " + t), "", "■ 설명란", r.description);
+  }
+  return out.join("\n");
+}
+async function aiReview() {
+  const s = S.session; if (!s || !aiOn()) return;
+  setStatus("PD가 촬영분을 돌려보는 중이에요. 1분쯤 걸려요…");
+  const hasSaid = s.said.length > 0;
+  try {
+    const data = await askJSON(`${CHANNEL}\n\n당신은 이 채널의 PD다. 방금 끝난 무대본 촬영을 정리한다.
+주제: ${s.topic}
+타깃: ${TARGETS[s.target]}
+아래는 촬영 기록이다(시간은 원본 타임코드${hasSaid ? ", 답은 음성 인식이라 오탈자가 있을 수 있음" : ", 답변 녹취는 없음"}).
+
+${notesText({ ...s, review: null }).slice(0, 60000)}
+
+정리할 것:
+- titles: 제목 후보 3개. 40자 안팎, 앞 20자 안에 장면이나 숫자. 그중 하나는 제작진이 붙인 듯한 3인칭 관찰자 시점("~하는 정신과 의사")으로. ${hasSaid ? "원장님이 실제로 한 말에서 뽑는다." : "주제와 질문에서 뽑는다."}
+- thumbs: 썸네일 문구 2개, 각 6~10자.
+- description: 설명란 3줄.
+- best: 편집에서 꼭 살릴 순간 최대 3개(타임코드와 이유). ${hasSaid ? "" : "녹취가 없으면 빈 배열."}
+- reshoot: 보충 촬영을 권하는 것 최대 2개(빠진 장면, 도구 시연 등). 없으면 빈 배열.
+- safety: 답변 중 의료 안전상 다시 확인할 부분(환자 특정, 약 용량, 시청자 단정 진단, 효과 보장·병원 홍보). 없으면 빈 배열. 녹취에 없는 내용을 추측해 쓰지 않는다.
+JSON만 출력: {"titles":[""],"thumbs":[""],"description":"","best":[{"t":"00:00","why":""}],"reshoot":[""],"safety":[""]}`, { cache: false });
+    const arr = (v) => (Array.isArray(v) ? v : []);
+    s.review = {
+      titles: arr(data.titles).filter((x) => typeof x === "string").slice(0, 3),
+      thumbs: arr(data.thumbs).filter((x) => typeof x === "string").slice(0, 2),
+      description: typeof data.description === "string" ? data.description : "",
+      best: arr(data.best).filter((x) => x && typeof x.why === "string").slice(0, 3).map((x) => ({ t: String(x.t || ""), why: x.why })),
+      reshoot: arr(data.reshoot).filter((x) => typeof x === "string").slice(0, 2),
+      safety: arr(data.safety).filter((x) => typeof x === "string").slice(0, 5),
+    };
+    const i = S.history.findIndex((h) => h.id === s.id);
+    if (i >= 0) { S.history[i] = s; store.set("history", S.history); }
+    S.status = ""; render();
+  } catch { setStatus("지금은 AI PD 총평을 받을 수 없어요. 아래 촬영 노트는 그대로 쓸 수 있어요."); }
+}
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = "복사했어요"; }
+  catch { const ta = $("#notes"); if (ta) { ta.focus(); ta.select(); } btn.textContent = "선택했어요. 복사 키를 눌러 주세요"; }
+}
+
+/* ───────── 화면 ───────── */
+function go(view) { S.view = view; render(); window.scrollTo(0, 0); }
+function setStatus(msg) { S.status = msg; const el = $("#status"); if (el) el.textContent = msg; else render(); }
+const chips = (name, options, value) => options.map(([v, label]) => `<button type="button" class="chip" data-act="set" data-name="${name}" data-value="${esc(v)}" aria-pressed="${String(v) === String(value)}">${esc(label)}</button>`).join("");
+
+function viewHome() {
+  const f = S.form;
+  const modeOpts = [["screen", "화면 큐카드만"]];
+  if (earsAvailable()) modeOpts.push(["listen", "PD가 듣기"]);
+  if (voiceAvailable()) modeOpts.push(["voice", "PD가 소리 내어 질문"]);
+  const modeNote = { screen: "질문을 화면에 크게 띄웁니다. 버튼이나 리모컨으로 넘겨요.", listen: "답을 받아 적고, 그 답을 듣고 꼬리질문을 만들어요. \"다음 질문\"이라고 말하면 넘어갑니다.", voice: "PD가 질문을 소리 내어 읽습니다. 목소리가 영상에 같이 녹음돼요." }[S.mode];
+  return `
+  <header class="top">
+    <div class="brand"><span class="slate">PD</span><h1>무대본 PD</h1></div>
+    <span class="pill ${aiOn() ? "ai" : ""}">${!S.caps.ready ? "연결 확인 중" : aiOn() ? "AI PD 연결됨" : "기본 질문 모드"}</span>
+  </header>
+  <p class="sub">대본 없이 앉으세요. 질문은 PD가 던지고, 원장님은 답만 하시면 됩니다.</p>
+
+  <section class="panel">
+    <div class="stack">
+      <label class="label" for="topic">오늘 뭐 찍을까요</label>
+      <input type="text" id="topic" data-bind="topic" value="${esc(f.topic)}" placeholder="예: 답장 하나를 며칠씩 미루게 되는 이유" autocomplete="off">
+      <div class="row"><button type="button" class="btn small ghost" data-act="ideas">PD가 주제 던져주기</button></div>
+      ${S.ideas ? `<div class="ideas">${S.ideas.map((x, i) => `<button type="button" class="idea" data-act="idea" data-i="${i}">${esc(x.t)}<small>${esc([x.who, x.why].filter(Boolean).join(" · "))}</small></button>`).join("")}</div>` : ""}
+    </div>
+    <div class="stack"><span class="label">누구한테 하는 얘기</span><div class="row">${chips("target", [["worker", "직장인"], ["student", "수험생"], ["both", "둘 다"]], f.target)}</div></div>
+    <div class="stack"><span class="label">진행 포맷</span><div class="row">${chips("format", Object.entries(FORMATS).map(([k, v]) => [k, v.name]), f.format)}</div><p class="note">${esc(FORMATS[f.format].desc)}</p></div>
+    <div class="stack"><span class="label">목표 길이</span><div class="row">${chips("minutes", [[5, "5분"], [7, "7분"], [9, "9분"]], f.minutes)}</div></div>
+    <div class="stack">
+      <label class="label" for="memo">PD한테 미리 귀띔 (선택)</label>
+      <textarea id="memo" data-bind="memo" placeholder="${f.format === "comments" ? "읽어줄 댓글을 한 줄에 하나씩 붙여 넣어 주세요" : "꼭 하고 싶은 에피소드나 키워드. 문장으로 안 써도 돼요"}">${esc(f.memo)}</textarea>
+    </div>
+    <div class="row"><button type="button" class="btn primary" data-act="plan">큐시트 만들기</button></div>
+    <p class="status" id="status" role="status">${esc(S.status)}</p>
+  </section>
+
+  <section class="panel">
+    <h2>촬영 중 PD는 어떻게 할까요</h2>
+    <div class="row">${chips("mode", modeOpts, S.mode)}</div>
+    <p class="note">${esc(modeNote)}</p>
+  </section>
+
+  ${S.history.length ? `<section class="panel"><h2>지난 촬영</h2>${S.history.map((h) => {
+    const d = new Date(h.at);
+    return `<div class="hist"><div><div>${esc(h.workingTitle || h.topic)}</div><div class="note">${d.getMonth() + 1}월 ${d.getDate()}일 · ${fmt(h.duration)}</div></div><button type="button" class="btn small" data-act="open" data-id="${h.id}">노트 보기</button></div>`;
+  }).join("")}<p class="note">촬영 기록은 이 기기의 브라우저에만 저장돼요.</p></section>` : ""}`;
+}
+
+function viewSheet() {
+  const p = S.plan;
+  const total = p.segments.reduce((a, s) => a + s.questions.length, 0);
+  return `
+  <header class="top">
+    <div class="brand"><span class="slate">큐시트</span><h1>${esc(p.workingTitle || p.topic)}</h1></div>
+    <span class="pill ${p.ai ? "ai" : ""}">${p.ai ? "AI PD가 짠 질문" : "기본 질문"}</span>
+  </header>
+  <p class="sub">${esc(TARGETS[p.target])} · ${esc(FORMATS[p.format].name)} · ${p.minutes}분 · 질문 ${total}개. 질문은 고치거나 지워도 됩니다. 답은 적지 마세요, 그게 무대본이에요.</p>
+  <section class="panel">
+    ${p.segments.map((seg, si) => `
+      <div class="seg">
+        <div class="seg-head"><h2>${esc(seg.name)}</h2><span class="time">${fmt(seg.seconds)}</span></div>
+        <p class="note">${esc(seg.goal)}</p>
+        ${seg.questions.map((x, qi) => `
+          <div class="qrow">
+            <textarea id="q-${x.id}" rows="2" data-q="${si}:${qi}" aria-label="${esc(seg.name)} 질문 ${qi + 1}">${esc(x.q)}</textarea>
+            <button type="button" class="btn small ghost" data-act="delq" data-q="${si}:${qi}" aria-label="질문 삭제">삭제</button>
+            ${x.hint ? `<div class="hint">떠올릴 것: ${esc(x.hint)}</div>` : ""}
+          </div>`).join("")}
+        <div class="row"><button type="button" class="btn small ghost" data-act="addq" data-si="${si}">질문 추가</button></div>
+      </div>`).join("")}
+  </section>
+  <section class="panel">
+    <h2>촬영 전 체크</h2>
+    <ul class="plain note">
+      <li>이 화면을 카메라 렌즈 바로 옆에 두세요. 시선이 PD를 보는 것처럼 잡힙니다.</li>
+      <li>카메라 녹화를 먼저 누르고, 아래 버튼을 누른 뒤 <mark class="hl">"큐!"가 뜰 때 박수 한 번</mark>. 편집 노트의 시간이 그 박수 기준입니다.</li>
+      <li>${S.mode === "listen" ? "넘길 땐 \"다음 질문\", 더 듣고 싶을 땐 \"꼬리 질문\"이라고 말하면 됩니다." : "스페이스나 → 키, 발표용 리모컨으로 다음 질문으로 넘어갑니다."}</li>
+    </ul>
+    <div class="row">
+      <button type="button" class="btn rec" data-act="shoot">촬영 시작</button>
+      <button type="button" class="btn ghost" data-act="home">기획 다시 하기</button>
+    </div>
+    <p class="status" id="status" role="status">${esc(S.status)}</p>
+  </section>`;
+}
+
+function viewShoot() {
+  return `<div id="shoot">
+    <div class="shoot-bar">
+      <div class="tc"><span class="tally" aria-hidden="true"></span><span id="tc">00:00</span></div>
+      <div class="segnow" id="segnow"></div>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="cue-wrap">
+      <div class="card" id="card" aria-live="polite"></div>
+      <div class="pdnote" id="pdnote"></div>
+      <div class="heard" id="heard"></div>
+      <div class="nextup" id="nextup"></div>
+    </div>
+    <div class="controls">
+      <button type="button" class="btn primary next" data-act="next" id="btn-next">다음 질문</button>
+      <button type="button" class="btn" data-act="follow">꼬리질문<kbd>F</kbd></button>
+      <button type="button" class="btn" data-act="push">딴지<kbd>D</kbd></button>
+      <button type="button" class="btn" data-act="good">좋았어요<kbd>M</kbd></button>
+      <button type="button" class="btn" data-act="ng">NG<kbd>R</kbd></button>
+      <button type="button" class="btn ghost" data-act="finish" style="grid-column: 1 / -1; padding: 8px;">촬영 끝내기</button>
+    </div>
+  </div>`;
+}
+function paintCard() {
+  const sh = S.shoot, card = $("#card"); if (!sh || !card) return;
+  if (!sh.t0) { card.innerHTML = `<div class="big">${sh.count > 0 ? sh.count : "큐!"}</div><div class="hint" style="text-align:center">"큐!"가 뜨면 박수 한 번</div>`; return; }
+  const c = sh.cur;
+  card.innerHTML = `${KIND[c.kind] ? `<span class="kind">${KIND[c.kind]}</span>` : ""}<div class="q">${esc(c.text)}</div>${c.hint ? `<div class="hint">떠올릴 것: ${esc(c.hint)}</div>` : ""}`;
+  const nx = sh.items[sh.idx + 1];
+  $("#nextup").textContent = nx ? "다음: " + nx.q : "마지막 질문이에요. 다음을 누르면 촬영이 끝납니다.";
+  $("#btn-next").textContent = nx ? "다음 질문" : "촬영 끝";
+}
+function paintClock() {
+  const sh = S.shoot; if (!sh || !$("#tc")) return;
+  const t = now();
+  $("#tc").textContent = fmt(t);
+  if (sh.segIdx >= 0) {
+    const seg = sh.plan.segments[sh.segIdx], used = t - sh.segStart, over = used > seg.seconds + 15;
+    const el = $("#segnow");
+    el.className = "segnow" + (over ? " over" : "");
+    el.innerHTML = `${sh.segIdx + 1}/${sh.plan.segments.length} ${esc(seg.name)}<span class="time">${fmt(used)} / ${fmt(seg.seconds)}</span>`;
+    $("#prog").style.width = Math.min(100, ((sh.idx + 1) / sh.items.length) * 100) + "%";
+    let note = sh.note;
+    if (!note && t - sh.curStart > 100) note = "PD: 좋아요. 한 문장으로 정리하고 넘어가 볼까요?";
+    else if (!note && over) note = "PD: 이 구간이 길어지고 있어요. 슬슬 다음으로 가시죠.";
+    $("#pdnote").textContent = note;
+  }
+}
+function paintHeard() {
+  const sh = S.shoot, el = $("#heard"); if (!sh || !el) return;
+  if (S.mode !== "listen") { el.textContent = ""; return; }
+  if (sh.earsEnded) {
+    const why = { not_granted: "마이크 사용이 허용되지 않았어요.", unavailable: "이 화면에서는 듣기를 쓸 수 없어요.", hidden: "화면이 가려져서 듣기가 멈췄어요.", viewer_stopped: "듣기를 멈췄어요.", time_limit: "듣기 시간이 다 됐어요." }[sh.earsEnded] || "듣기가 멈췄어요.";
+    el.innerHTML = `<span>${esc(why)} 질문은 계속 화면에 나옵니다. </span><button type="button" class="btn small" data-act="relisten">다시 듣기</button>`;
+    return;
+  }
+  const text = (sh.heard + " " + (sh.partial || "")).trim();
+  el.innerHTML = `<span>${esc(text ? text.slice(-160) : sh.listening ? "듣고 있어요…" : "마이크를 여는 중…")}</span>`;
+}
+
+function viewWrap() {
+  const s = S.session;
+  const cues = s.events.filter((e) => ["q", "follow", "push"].includes(e.type)).length;
+  const goods = s.events.filter((e) => e.type === "good").length, ngs = s.events.filter((e) => e.type === "ng").length;
+  const r = s.review;
+  return `
+  <header class="top">
+    <div class="brand"><span class="slate">편집 노트</span><h1>${esc(s.workingTitle || s.topic)}</h1></div>
+  </header>
+  <p class="sub">수고하셨어요. 시간은 "큐!" 박수 기준 원본 타임코드입니다.</p>
+  <section class="panel">
+    <div class="stats">
+      <div><span class="label">총 길이</span><b>${fmt(s.duration)}</b></div>
+      <div><span class="label">질문</span><b>${cues}</b></div>
+      <div><span class="label">좋았어요</span><b>${goods}</b></div>
+      <div><span class="label">NG</span><b>${ngs}</b></div>
+    </div>
+  </section>
+
+  ${aiOn() || r ? `<section class="panel">
+    <h2>PD 총평</h2>
+    ${r ? `
+      <div class="stack"><span class="label">제목 후보</span><ul class="plain">${r.titles.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+      <div class="stack"><span class="label">썸네일 문구</span><div class="row">${r.thumbs.map((t) => `<mark class="hl">${esc(t)}</mark>`).join("")}</div></div>
+      ${r.description ? `<div class="stack"><span class="label">설명란</span><p style="white-space:pre-wrap">${esc(r.description)}</p></div>` : ""}
+      ${r.best.length ? `<div class="stack"><span class="label">꼭 살릴 순간</span><ul class="plain">${r.best.map((b) => `<li>${esc(b.t)} ${esc(b.why)}</li>`).join("")}</ul></div>` : ""}
+      ${r.reshoot.length ? `<div class="stack"><span class="label">보충 촬영 제안</span><ul class="plain">${r.reshoot.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
+      ${r.safety.length ? `<div class="stack"><span class="label">다시 확인할 말</span><ul class="plain">${r.safety.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
+      <p class="note">AI가 ${s.said.length ? "받아 적은 답변" : "주제와 질문"}을 바탕으로 쓴 초안입니다. 그대로 쓰기 전에 한 번 읽어 주세요.</p>`
+      : `<p class="note">${s.said.length ? "받아 적은 답변을 바탕으로" : "주제와 질문을 바탕으로"} 제목 후보, 썸네일 문구, 설명란을 뽑아 드려요.</p>
+         <div class="row"><button type="button" class="btn primary" data-act="review">PD 총평 받기</button></div>`}
+    <p class="status" id="status" role="status">${esc(S.status)}</p>
+  </section>` : ""}
+
+  <section class="panel">
+    <h2>타임라인</h2>
+    <div class="tl">${s.events.map((e, i) => {
+      if (e.type === "seg") return `<div class="tl-item seg-start"><span class="t">${fmt(e.t)}</span><span>${esc(e.text)}</span></div>`;
+      if (e.type === "good") return `<div class="tl-item"><span class="t">${fmt(e.t)}</span><span><span class="tag good">좋았어요</span></span></div>`;
+      if (e.type === "ng") return `<div class="tl-item"><span class="t">${fmt(e.t)}</span><span><span class="tag ng">NG</span>다시</span></div>`;
+      const said = s.said.find((x) => x.cue === i);
+      return `<div class="tl-item"><span class="t">${fmt(e.t)}</span><span>${KIND[e.type] ? `<span class="tag kind">${KIND[e.type]}</span>` : ""}${esc(e.text)}${said ? `<div class="said">${esc(said.text.trim())}</div>` : ""}</span></div>`;
+    }).join("")}</div>
+  </section>
+
+  <section class="panel">
+    <h2>올리기 전 확인</h2>
+    <ul class="plain note">${SAFETY_CHECK.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+  </section>
+
+  <section class="panel">
+    <h2>편집자에게 넘길 노트</h2>
+    <textarea id="notes" class="copyarea" readonly>${esc(notesText(s))}</textarea>
+    <div class="row">
+      <button type="button" class="btn primary" data-act="copy">노트 복사</button>
+      <button type="button" class="btn ghost" data-act="home">새 촬영 기획</button>
+    </div>
+  </section>`;
+}
+
+function render() {
+  const app = $("#app");
+  app.innerHTML = { home: viewHome, sheet: viewSheet, shoot: viewShoot, wrap: viewWrap }[S.view]();
+  if (S.view === "shoot") { paintCard(); paintClock(); paintHeard(); }
+}
+
+/* ───────── 이벤트 ───────── */
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.dataset.bind) { S.form[el.dataset.bind] = el.value; return; }
+  if (el.dataset.q && S.plan) { const [si, qi] = el.dataset.q.split(":").map(Number); S.plan.segments[si].questions[qi].q = el.value; }
+});
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act;
+  if (act === "set") {
+    const { name, value } = el.dataset;
+    if (name === "mode") { S.mode = value; store.set("mode", value); }
+    else { S.form[name] = name === "minutes" ? Number(value) : value; store.set("form", S.form); }
+    render();
+  }
+  else if (act === "ideas") pitchIdeas();
+  else if (act === "idea") { S.form.topic = S.ideas[Number(el.dataset.i)].t; S.ideas = null; render(); }
+  else if (act === "plan") makePlan();
+  else if (act === "home") { S.status = ""; go("home"); }
+  else if (act === "open") { const h = S.history.find((x) => x.id === el.dataset.id); if (h) { S.session = h; S.status = ""; go("wrap"); } }
+  else if (act === "delq") { const [si, qi] = el.dataset.q.split(":").map(Number); S.plan.segments[si].questions.splice(qi, 1); render(); }
+  else if (act === "addq") { const x = { id: uid(), q: "", hint: "" }; S.plan.segments[Number(el.dataset.si)].questions.push(x); render(); const ta = $("#q-" + x.id); if (ta) ta.focus(); }
+  else if (act === "shoot") startShoot();
+  else if (act === "next") nextCue();
+  else if (act === "follow") followCue("follow");
+  else if (act === "push") followCue("push");
+  else if (act === "good") markCue("good");
+  else if (act === "ng") markCue("ng");
+  else if (act === "finish") finishShoot();
+  else if (act === "relisten") { if (S.shoot) { S.shoot.earsEnded = null; earsStart(); paintHeard(); } }
+  else if (act === "review") aiReview();
+  else if (act === "copy") copyText($("#notes").value, el);
+});
+document.addEventListener("keydown", (e) => {
+  if (S.view !== "shoot" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === " " || k === "ArrowRight" || k === "PageDown" || k === "Enter") { e.preventDefault(); nextCue(); }
+  else if (k === "f" || k === "F" || k === "ㄹ" || k === "ArrowDown") { e.preventDefault(); followCue("follow"); }
+  else if (k === "d" || k === "D" || k === "ㅇ") followCue("push");
+  else if (k === "m" || k === "M" || k === "ㅡ") markCue("good");
+  else if (k === "r" || k === "R" || k === "ㄱ") markCue("ng");
+});
+
+render();
+initCaps();
+})();
+</script>
+</body>
+</html>
